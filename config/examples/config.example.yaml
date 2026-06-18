@@ -1,0 +1,98 @@
+# Ai-Pi-Cam configuration example. Copy to config/config.yaml and adjust.
+# Secrets (API keys, email credentials) go in .env, NOT here.
+
+model:
+  # Path to the TFLite/LiteRT object-detector; relative to project root or absolute.
+  # Default = SSD-MobileNet v2 COCO (fetched by scripts/fetch_models.sh). The other
+  # fetched object model is models/efficientdet_lite0_320_ptq.tflite (better accuracy,
+  # slower) — both are valid; detector input size is auto-detected.
+  path: models/ssd_mobilenet_v2_coco_quant_postprocess.tflite
+  # Path to the COCO 80-class label map text file
+  labels_path: models/coco_labels.txt
+  # Palm/hand detector model (BlazePalm) for hand detection mode
+  hand_path: models/palm_detection_lite.tflite
+  # 21-point hand landmark model for the hand skeleton
+  hand_landmark_path: models/hand_landmark_lite.tflite
+  # BlazeFace short-range detector (128x128) for face detection mode
+  face_path: models/blaze_face_short_range.tflite
+
+camera:
+  # [width, height] for the main RGB888 stream used for display/recording
+  resolution_main: [640, 480]
+  # [width, height] for the lores YUV420 stream fed to the inference engine
+  resolution_lores: [320, 240]
+
+detect:
+  # Detection mode: coco (80-class objects) | hand (21-pt skeleton) | people (person-N) |
+  # face (face-N) | animal (COCO animal classes)
+  mode: coco
+  # Confidence threshold (0.0–1.0); detections below this value are discarded
+  threshold: 0.5
+  # Face-detection confidence threshold for the BlazeFace path (face mode)
+  face_threshold: 0.5
+  # Seconds a lost face track holds its ID before expiring (face identity TTL)
+  face_id_ttl_seconds: 30.0
+  # Maximum simultaneous tracked face identities per session (bounds memory usage)
+  face_id_cap: 8
+  # Seconds before a face pool entry is recycled (cross-mode persistence window)
+  face_id_long_ttl_seconds: 600.0
+  # Active-track TTL for the person tracker (PEOPLE mode)
+  person_id_ttl_seconds: 30.0
+  # Long-session pool TTL for person tracker (cross-mode persistence window)
+  person_id_long_ttl_seconds: 600.0
+  # Maximum simultaneous tracked persons per session (bounds memory usage)
+  person_id_cap: 8
+  # Allowlist of class names to report; empty list = all COCO classes allowed
+  classes: []
+  # Inference rate limiter: run the detector on every Nth frame (default 3 ≈ 10 fps at 30 fps camera)
+  every_n: 3
+
+output:
+  # Directory for event snapshots and clips; relative to project root or absolute
+  dir: output/
+
+runtime:
+  # true = no local preview window (SSH or service mode); web MJPEG stream unaffected
+  headless: false
+  # Target frames-per-second for the local preview refresh
+  preview_fps: 30
+  # LiteRT interpreter thread budget per model; 4 interpreters × this value = total
+  # allocated threads. Default 2 → 5 threads on 4 cores (1.25× ratio, no oversubscription).
+  # Raise to 3–4 if Pi is otherwise idle and you want max throughput from COCO/hand modes.
+  inference_threads: 2
+
+web:
+  # Bind address for the MJPEG HTTP server; 0.0.0.0 = all LAN interfaces
+  # Never expose to a public/untrusted IP without additional security
+  host: 0.0.0.0
+  # LAN HTTP port for the MJPEG live-view stream
+  port: 8080
+
+events:
+  # Seconds to suppress re-triggering after an event fires (debounce cooldown)
+  cooldown_seconds: 30
+  # Seconds to continue recording after detection ends (post-event tail)
+  tail_seconds: 5
+  # Consecutive frames with a qualifying detection required before an event fires
+  min_frames: 3
+
+features:
+  # DISABLED by default — requires explicit opt-in and .env credentials to use
+  notifications_enabled: false
+  # DISABLED by default — no cloud upload without explicit opt-in and .env config
+  cloud_enabled: false
+  # DISABLED by default — no GPIO or webhook actions without explicit opt-in
+  gpio_enabled: false
+
+preprocess:
+  mode: auto          # none | gamma_brighten | gamma_darken | clahe_l | auto
+  auto_low_thresh: 60   # mean green < this → gamma_brighten (darkscene gate)
+  auto_high_thresh: 195 # mean green > this → gamma_darken (overexposure gate)
+  gamma_brighten: 1.5   # LUT gamma for brightening dark frames
+  gamma_darken: 0.65    # LUT gamma for darkening overexposed frames
+  display_filter: false # also apply gamma LUT to the MJPEG/preview frame (gamma-only; CLAHE is inference-only)
+  clahe_clip: 2.0       # CLAHE clip limit (mode: clahe_l only)
+  clahe_tile: 8         # CLAHE tile grid size (mode: clahe_l only)
+
+# HUD palette: phosphor | amber | mono
+hud_theme: phosphor

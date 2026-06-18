@@ -1,0 +1,44 @@
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+
+# Output / data
+output/
+
+# TFLite model weights — fetch with scripts/fetch_models.sh
+models/*.tflite
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# git worktrees created by parallel agents (transient)
+.claude/worktrees/
+
+# Claude Code runtime lock files (session state — never public)
+.claude/*.lock
+.claude/scheduled_tasks.lock
+
+# Planning phase evidence images (may contain personal photos)
+.planning/**/*.jpg
+.planning/**/*.jpeg
+.planning/**/*.png

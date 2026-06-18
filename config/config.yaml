@@ -1,0 +1,29 @@
+model:
+  path: models/ssd_mobilenet_v2_coco_quant_postprocess.tflite
+  labels_path: models/coco_labels.txt
+  hand_path: models/palm_detection_lite.tflite
+camera:
+  resolution_main: [640, 480]
+  resolution_lores: [320, 240]
+detect:
+  mode: hand   # coco | hand | both
+  threshold: 0.5
+  classes: []
+  every_n: 5
+  hand_threshold: 0.40   # hand presence gate (live-tunable)
+output:
+  dir: output/
+runtime:
+  headless: false
+  preview_fps: 15
+web:
+  host: 0.0.0.0
+  port: 8080
+events:
+  cooldown_seconds: 30
+  tail_seconds: 5
+  min_frames: 3
+features:
+  notifications_enabled: false
+  cloud_enabled: false
+  gpio_enabled: false

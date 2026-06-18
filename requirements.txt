@@ -1,0 +1,8 @@
+# pip-into-venv deps only.
+# apt-managed deps (picamera2, python3-libcamera, python3-opencv, python3-numpy)
+# are NOT listed here — they are inherited via --system-site-packages.
+# Do NOT add picamera2 here.
+
+ai-edge-litert>=2.1.5
+flask>=3.0
+python-dotenv>=1.0

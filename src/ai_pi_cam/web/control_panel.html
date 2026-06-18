@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AI·PI·CAM — Vision Module</title>
+<style>
+  :root{
+    --bg:#070b0c; --panel:#0d1416; --panel-2:#0a1112; --line:#1c2a2c;
+    --phos:#3df5a0; --phos-dim:#1a6b48; --amber:#ffb000; --amber-dim:#6b4d00;
+    --red:#ff4d5e; --ink:#cfe9df; --ink-dim:#5f7a72;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --disp:'Chakra Petch',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--mono);
+    background-image:radial-gradient(circle at 30% 0%,#0f1a1c 0,transparent 60%);
+    user-select:none; -webkit-tap-highlight-color:transparent;
+    overflow:hidden;
+  }
+  /* scanline + grain overlay (sits above everything, ignores pointer) */
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:50;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 2px,rgba(0,0,0,.16) 2px 3px),
+      radial-gradient(circle at 50% 50%,transparent 60%,rgba(0,0,0,.35) 100%);
+    mix-blend-mode:multiply;
+    opacity:.85;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:49;
+    opacity:.04;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:8px 10px}
+  /* ---- header ---- */
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:5px}
+  .brand{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:3px;color:var(--ink);white-space:nowrap}
+  .brand b{color:var(--phos)}
+  .brand .tag{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--ink-dim);margin-left:8px}
+  .live{display:flex;gap:14px;align-items:center;font-size:11px;letter-spacing:1px;flex-wrap:wrap}
+  .stat b{color:var(--amber);font-weight:600}
+  .conn{display:flex;gap:6px;align-items:center;font-size:10px;letter-spacing:1px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--phos);box-shadow:0 0 8px var(--phos);transition:background .25s,box-shadow .25s}
+  .dot.live{animation:pulse 1.4s infinite}
+  .dot.down{background:var(--red);box-shadow:0 0 8px var(--red);animation:none}
+  .conn .lbl{color:var(--phos)}
+  .conn.down .lbl{color:var(--red)}
+  @keyframes pulse{50%{opacity:.25}}
+  /* ---- main ---- */
+  main{display:grid;grid-template-columns:1fr 240px;gap:10px;min-height:0}
+  .feed{position:relative;background:#000;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0}
+  .feed img{width:100%;height:100%;object-fit:contain;display:block}
+  .bracket{position:absolute;width:26px;height:26px;border:2px solid var(--phos);opacity:.85;pointer-events:none;z-index:2}
+  .bracket.tl{top:8px;left:8px;border-right:0;border-bottom:0}
+  .bracket.tr{top:8px;right:8px;border-left:0;border-bottom:0}
+  .bracket.bl{bottom:8px;left:8px;border-right:0;border-top:0}
+  .bracket.br{bottom:8px;right:8px;border-left:0;border-top:0}
+  .feedlabel{position:absolute;top:10px;left:42px;font-size:9px;letter-spacing:2px;color:var(--phos);opacity:.7;z-index:2}
+  /* ---- right rail ---- */
+  .rail{display:flex;flex-direction:column;gap:8px;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);padding:8px 9px}
+  .card h2{font-family:var(--disp);font-size:10px;letter-spacing:2px;color:var(--ink-dim);font-weight:600;margin-bottom:7px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .card h2 .sub{color:var(--phos-dim);font-size:9px;letter-spacing:1px}
+  .modes{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:5px}
+  .mode{position:relative;font-family:var(--disp);font-weight:700;font-size:12px;letter-spacing:1px;padding:11px 0;text-align:center;
+        background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;transition:.12s;overflow:hidden}
+  .mode:active{transform:scale(.96)}
+  .mode.on{background:var(--phos);color:#04110b;border-color:var(--phos);box-shadow:0 0 12px rgba(61,245,160,.35)}
+  .mode.on::after{
+    content:"";position:absolute;inset:0;border:1px solid rgba(4,17,11,.45);
+    animation:modescan 1.6s linear infinite;pointer-events:none;
+  }
+  @keyframes modescan{
+    0%{box-shadow:inset 0 0 0 0 rgba(4,17,11,.35)}
+    50%{box-shadow:inset 0 0 14px 1px rgba(4,17,11,.45)}
+    100%{box-shadow:inset 0 0 0 0 rgba(4,17,11,.35)}
+  }
+  /* fps sparkline */
+  .fpsrow{display:flex;align-items:center;gap:8px}
+  #fpsbar{flex:1;display:block;width:100%;height:34px;background:var(--panel-2);border:1px solid var(--line)}
+  .fpsnow{font-family:var(--disp);font-weight:700;font-size:18px;color:var(--phos);min-width:46px;text-align:right;line-height:1}
+  .fpsnow small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--ink-dim);font-weight:400}
+  /* sliders */
+  .sl{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .sl label{font-size:9px;letter-spacing:1px;color:var(--ink-dim);width:34px}
+  .sl input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;background:var(--line);outline:none;border-radius:2px}
+  .sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px rgba(255,176,0,.5);cursor:pointer}
+  .sl input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--amber);box-shadow:0 0 8px rgba(255,176,0,.5);cursor:pointer}
+  .sl .val{font-size:11px;color:var(--amber);width:30px;text-align:right;font-weight:600}
+  /* detections */
+  .det{flex:1;display:flex;flex-direction:column;min-height:0}
+  .det ul{list-style:none;flex:1;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--phos-dim) transparent}
+  .det ul::-webkit-scrollbar{width:5px}
+  .det ul::-webkit-scrollbar-thumb{background:var(--phos-dim)}
+  .det li{
+    display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:7px;
+    font-size:12px;padding:5px 7px;margin-bottom:4px;background:var(--panel-2);
+    border-left:2px solid var(--phos);position:relative;
+    animation:detin .22s ease;
+  }
+  .det li.hand{border-left-color:var(--amber)}
+  @keyframes detin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+  .det li .ico{font-size:11px;text-align:center;color:var(--phos)}
+  .det li.hand .ico{color:var(--amber)}
+  .det li .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .det li .name .kind{font-size:8px;letter-spacing:1px;color:var(--ink-dim);text-transform:uppercase;margin-right:5px}
+  .det li .sc{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:54px}
+  .det li .sc .num{font-size:11px;color:var(--phos);font-weight:600;line-height:1}
+  .det li.hand .sc .num{color:var(--amber)}
+  .det li .sc .barbg{width:52px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+  .det li .sc .barfill{height:100%;width:0;background:var(--phos);transition:width .25s ease}
+  .det li.hand .sc .barfill{background:var(--amber)}
+  .det .empty{display:block;font-size:10px;color:var(--ink-dim);letter-spacing:1px;padding:8px 4px;text-align:center}
+  /* ---- footer ---- */
+  footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:9px;letter-spacing:1px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:4px}
+  footer b{color:var(--phos-dim)}
+
+  /* ============ RESPONSIVE ============ */
+  /* phone / narrow portrait: stack feed over controls, allow scroll */
+  @media (max-width:720px){
+    body{overflow:auto}
+    .wrap{height:auto;min-height:100dvh;grid-template-rows:auto auto auto}
+    main{grid-template-columns:1fr;gap:10px}
+    .feed{aspect-ratio:4/3;min-height:200px}
+    .rail{min-height:0}
+    .det ul{max-height:34vh}
+    .brand{font-size:18px;letter-spacing:2px}
+    .brand .tag{display:none}
+    .live{font-size:10px;gap:10px}
+  }
+  @media (max-width:420px){
+    .modes{grid-template-columns:1fr 1fr 1fr}
+    .brand{font-size:16px}
+  }
+  /* short landscape touchscreen (the 800x480 target) keeps single-screen layout */
+  @media (max-height:520px) and (min-width:721px){
+    .det ul{max-height:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">AI·<b>PI</b>·CAM<span class="tag">VISION MODULE / OV5647</span></div>
+    <div class="live">
+      <span class="stat">FPS <b id="fps">—</b></span>
+      <span class="stat">MS <b id="ms">—</b></span>
+      <span class="stat" id="modepill">—</span>
+      <span class="conn live" id="conn">
+        <span class="dot live" id="dot"></span><span class="lbl" id="connlbl">LIVE</span>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <div class="feed">
+      <span class="bracket tl"></span><span class="bracket tr"></span>
+      <span class="bracket bl"></span><span class="bracket br"></span>
+      <span class="feedlabel">CAM·0 // 640×480</span>
+      <img src="/stream" alt="live feed">
+    </div>
+
+    <div class="rail">
+      <div class="card">
+        <h2>Detect Mode</h2>
+        <div class="modes">
+          <div class="mode" data-mode="coco">OBJ</div>
+          <div class="mode" data-mode="hand">HAND</div>
+          <div class="mode" data-mode="people">PEOPLE</div>
+          <div class="mode" data-mode="face">FACE</div>
+          <div class="mode" data-mode="animal">ANIMALS</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Throughput <span class="sub" id="fpsavg">avg —</span></h2>
+        <div class="fpsrow">
+          <canvas id="fpsbar" width="200" height="34"></canvas>
+          <div class="fpsnow"><span id="fpsbig">—</span><small>FPS</small></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Sensitivity</h2>
+        <div class="sl">
+          <label>OBJ</label>
+          <input type="range" id="detth" min="5" max="95" step="5">
+          <span class="val" id="detthv">—</span>
+        </div>
+        <div class="sl">
+          <label>HAND</label>
+          <input type="range" id="handth" min="5" max="95" step="5">
+          <span class="val" id="handthv">—</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Processing</h2>
+        <div class="modes" id="ppmodes">
+          <div class="mode" data-pp="none">RAW</div>
+          <div class="mode" data-pp="auto">AUTO</div>
+          <div class="mode" data-pp="grayscale">GRAY</div>
+          <div class="mode" data-pp="clahe_l">CLAHE</div>
+          <div class="mode" data-pp="otsu_thresh">THRESH</div>
+          <div class="mode" data-pp="canny_edge">EDGE</div>
+        </div>
+        <h2 style="margin-top:10px">Theme</h2>
+        <div class="modes">
+          <div class="mode" data-th="phosphor">GREEN</div>
+          <div class="mode" data-th="amber">AMBER</div>
+          <div class="mode" data-th="mono">MONO</div>
+        </div>
+      </div>
+      <div class="card det">
+        <h2>Detections <span class="sub" id="detcount">0</span></h2>
+        <ul id="detlist"><li class="empty">— scanning —</li></ul>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>RPi 4 · DEBIAN TRIXIE · LiteRT · <b>LAN-ONLY</b></span>
+    <span id="clock">--:--:--</span>
+  </footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+async function post(url,body){try{await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){}}
+
+document.querySelectorAll('[data-mode]').forEach(b=>{
+  b.addEventListener('click',()=>post('/api/mode',{mode:b.dataset.mode}));
+});
+$('ppmodes').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pp]'); if(b) post('/api/preprocess',{mode:b.dataset.pp});
+});
+/* Highlight the active preprocess mode. If the HUD set a mode the panel lacks
+   (e.g. gamma_brighten), render a transient button so active-state never goes
+   blank — keeps the web panel mirrored with the HUD's wider mode set. */
+function syncPreprocess(mode){
+  const wrap=$('ppmodes');
+  wrap.querySelectorAll('[data-pp].extra').forEach(b=>b.remove());
+  let matched=false;
+  wrap.querySelectorAll('[data-pp]').forEach(b=>{
+    const on=b.dataset.pp===mode; b.classList.toggle('on',on); if(on) matched=true;
+  });
+  if(!matched && mode){
+    const b=document.createElement('div');
+    b.className='mode extra on'; b.dataset.pp=mode;
+    b.textContent=mode.toUpperCase().replace(/_/g,' ');
+    wrap.appendChild(b);
+  }
+}
+document.querySelectorAll('[data-th]').forEach(b=>{
+  b.addEventListener('click',()=>post('/api/theme',{theme:b.dataset.th}));
+});
+$('detth').addEventListener('input',e=>{$('detthv').textContent=(e.target.value/100).toFixed(2);});
+$('detth').addEventListener('change',e=>post('/api/threshold',{target:'det',value:e.target.value/100}));
+$('handth').addEventListener('input',e=>{$('handthv').textContent=(e.target.value/100).toFixed(2);});
+$('handth').addEventListener('change',e=>post('/api/threshold',{target:'hand',value:e.target.value/100}));
+
+let dragging=false;
+['detth','handth'].forEach(id=>{$(id).addEventListener('pointerdown',()=>dragging=true);$(id).addEventListener('pointerup',()=>dragging=false);});
+
+/* ---- FPS sparkline ---- */
+const FPS_N=30;
+let fpsHist=[];
+const cv=$('fpsbar'), cx=cv.getContext('2d');
+function fitCanvas(){
+  const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(40,Math.round(r.width*dpr));
+  cv.height=Math.max(20,Math.round(r.height*dpr));
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  drawFps();
+}
+function drawFps(){
+  const r=cv.getBoundingClientRect(), w=r.width, h=r.height;
+  cx.clearRect(0,0,w,h);
+  if(!fpsHist.length) return;
+  const max=Math.max(15,Math.ceil(Math.max(...fpsHist)/5)*5);
+  const n=fpsHist.length, gap=2;
+  const bw=(w-(n-1)*gap)/FPS_N;
+  for(let i=0;i<n;i++){
+    const v=fpsHist[i];
+    const bh=Math.max(1,(v/max)*(h-2));
+    const x=i*(bw+gap);
+    const y=h-bh;
+    const t=i/(n-1||1);
+    cx.fillStyle=v<5?'#7a3b3b':`rgba(61,245,160,${0.35+0.55*t})`;
+    cx.fillRect(x,y,Math.max(1,bw),bh);
+  }
+}
+window.addEventListener('resize',fitCanvas);
+
+/* ---- detections (keyed, flicker-free updates) ---- */
+const detEl=$('detlist');
+function detKey(kind,name){return kind+'|'+name;}
+function renderDetections(items){
+  if(!items.length){
+    if(!detEl.querySelector('.empty')) detEl.innerHTML='<li class="empty">— nothing detected —</li>';
+    return;
+  }
+  const empty=detEl.querySelector('.empty'); if(empty) empty.remove();
+  const seen=new Set();
+  items.forEach(it=>{
+    const key=detKey(it.kind,it.name); seen.add(key);
+    let li=detEl.querySelector(`li[data-k="${CSS.escape(key)}"]`);
+    if(!li){
+      li=document.createElement('li');
+      li.dataset.k=key;
+      if(it.kind==='hand') li.classList.add('hand');
+      li.innerHTML=
+        `<span class="ico">${it.kind==='hand'?'✋':'▣'}</span>`+
+        `<span class="name"><span class="kind">${it.kind==='hand'?'HAND':'OBJ'}</span><span class="lbl"></span></span>`+
+        `<span class="sc"><span class="num"></span><span class="barbg"><span class="barfill"></span></span></span>`;
+      detEl.appendChild(li);
+    }
+    li.querySelector('.name .lbl').textContent=it.name;
+    li.querySelector('.sc .num').textContent=it.score.toFixed(2);
+    li.querySelector('.barfill').style.width=Math.round(it.score*100)+'%';
+  });
+  detEl.querySelectorAll('li[data-k]').forEach(li=>{ if(!seen.has(li.dataset.k)) li.remove(); });
+}
+
+/* ---- connection status ---- */
+function setConn(ok){
+  const conn=$('conn'), dot=$('dot'), lbl=$('connlbl');
+  if(ok){conn.classList.remove('down');dot.classList.remove('down');dot.classList.add('live');lbl.textContent='LIVE';}
+  else{conn.classList.add('down');dot.classList.add('down');dot.classList.remove('live');lbl.textContent='NO SIGNAL';}
+}
+
+async function poll(){
+  try{
+    const res=await fetch('/api/state');
+    if(!res.ok) throw new Error('bad status '+res.status);
+    const s=await res.json();
+    setConn(true);
+
+    $('fps').textContent=s.fps.toFixed(1);
+    $('fpsbig').textContent=s.fps.toFixed(1);
+    $('ms').textContent=s.inference_ms.toFixed(0);
+    $('modepill').innerHTML='MODE <b>'+s.mode.toUpperCase()+'</b>';
+    document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===s.mode));
+    syncPreprocess(s.preprocess_mode);
+    document.querySelectorAll('[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===s.hud_theme));
+
+    fpsHist.push(s.fps); if(fpsHist.length>FPS_N) fpsHist.shift();
+    const avg=fpsHist.reduce((a,b)=>a+b,0)/fpsHist.length;
+    $('fpsavg').textContent='avg '+avg.toFixed(1);
+    drawFps();
+
+    if(!dragging){
+      $('detth').value=Math.round(s.det_threshold*100); $('detthv').textContent=s.det_threshold.toFixed(2);
+      $('handth').value=Math.round(s.hand_threshold*100); $('handthv').textContent=s.hand_threshold.toFixed(2);
+    }
+
+    const items=[];
+    s.detections.forEach(d=>items.push({kind:'obj',name:d.label,score:d.score}));
+    s.hands.forEach(h=>items.push({kind:'hand',name:h.handedness+' hand',score:h.score}));
+    $('detcount').textContent=items.length;
+    renderDetections(items);
+  }catch(e){
+    setConn(false);
+  }
+}
+fitCanvas();
+setInterval(poll,400); poll();
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString();},1000);
+</script>
+</body>
+</html>

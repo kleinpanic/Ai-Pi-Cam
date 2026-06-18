@@ -1,0 +1,4 @@
+# Dev / test-only deps (host-safe). Installed into the project venv by
+# scripts/bootstrap_pi.sh so `scripts/verify_host.sh` Step 3 (pytest) runs on a
+# fresh Pi. NOT runtime deps — the appliance does not need these to operate.
+pytest>=8.0

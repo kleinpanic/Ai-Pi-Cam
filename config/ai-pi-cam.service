@@ -1,0 +1,20 @@
+[Unit]
+Description=Ai-Pi-Cam object detection appliance
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__PROJECT_ROOT__
+EnvironmentFile=-__PROJECT_ROOT__/.env
+# src-layout: package lives under src/ and is not pip-installed.
+Environment=PYTHONPATH=__PROJECT_ROOT__/src
+Environment=AIPICAM_CONFIG=__PROJECT_ROOT__/config/config.yaml
+ExecStart=__PROJECT_ROOT__/.venv/bin/python -m ai_pi_cam
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
