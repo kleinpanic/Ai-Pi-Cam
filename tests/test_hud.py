@@ -322,7 +322,6 @@ def test_gradient_row_color_distinct():
     """Active gradient button uses p.amber fill, not p.on_ fill."""
     import sys
     import types
-    import numpy as np
 
     call_log = []
     fake_cv2 = types.ModuleType("cv2")
@@ -447,7 +446,7 @@ def test_gradient_inactive_border_is_amber_dk():
         if e[3] == p.amber_dk and e[4] == 1 and e[1][1] >= gradient_row_y0
     ]
     assert amber_dk_borders_in_gradient_row, (
-        f"No amber_dk border found in gradient row for inactive buttons"
+        "No amber_dk border found in gradient row for inactive buttons"
     )
 
 
@@ -664,7 +663,6 @@ def test_gradient_xdark_removed():
 
 def test_panel_toggle_in_state():
     """AppState must have panel_collapsed bool and toggle_panel() that flips it."""
-    from unittest.mock import MagicMock
     from ai_pi_cam.web.state import AppState
     s = AppState(MagicMock(
         detect_mode="coco", preprocess_mode="auto", hud_theme="phosphor",
@@ -680,7 +678,6 @@ def test_panel_toggle_in_state():
 
 def test_panel_state_method():
     """AppState.panel_state() returns the panel_collapsed bool under lock."""
-    from unittest.mock import MagicMock
     from ai_pi_cam.web.state import AppState
     s = AppState(MagicMock(
         detect_mode="coco", preprocess_mode="auto", hud_theme="phosphor",
@@ -691,7 +688,7 @@ def test_panel_state_method():
     assert s.panel_state() is True
 
 
-def test_hud_panel_label_does_not_overlap_bar_at_w640():
+def test_hud_panel_label_truncation_fits_before_bar_at_w640():
     """At w=640, getTextSize-based truncation ensures label never reaches bar_x.
 
     With getTextSize truncation AND bar-before-label draw order, label pixels at

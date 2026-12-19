@@ -1,10 +1,7 @@
 import re
-import time
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import numpy as np
-import pytest
 
 from ai_pi_cam.events.recorder import EventRecorder
 from ai_pi_cam.config.settings import Settings
@@ -68,7 +65,10 @@ def test_clip_started_on_event(tmp_path):
 
 def test_clip_stops_after_tail(tmp_path):
     t = [0.0]
-    clock = lambda: t[0]
+
+    def clock():
+        return t[0]
+
     rec, camera = _make_recorder(tmp_path, clock=clock)
 
     t[0] = 0.0
@@ -85,7 +85,10 @@ def test_clip_stops_after_tail(tmp_path):
 
 def test_no_double_start(tmp_path):
     t = [0.0]
-    clock = lambda: t[0]
+
+    def clock():
+        return t[0]
+
     rec, camera = _make_recorder(tmp_path, clock=clock)
 
     t[0] = 0.0
@@ -100,7 +103,10 @@ def test_no_double_start(tmp_path):
 def test_note_activity_extends_tail(tmp_path):
     # WR-02 / EVT-03: continued detection should push the tail deadline out.
     t = [0.0]
-    clock = lambda: t[0]
+
+    def clock():
+        return t[0]
+
     rec, camera = _make_recorder(tmp_path, clock=clock)
 
     t[0] = 0.0

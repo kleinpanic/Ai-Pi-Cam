@@ -619,7 +619,9 @@ def test_geometric_handedness_deadband_keeps_previous_label():
     b = _near_symmetric_points(-0.002)
 
     def _cross(p):
-        wx, wy = p[0]; ix, iy = p[5]; px, py = p[17]
+        wx, wy = p[0]
+        ix, iy = p[5]
+        px, py = p[17]
         return (ix - wx) * (py - wy) - (iy - wy) * (px - wx)
 
     ca, cb = _cross(a), _cross(b)
@@ -645,7 +647,9 @@ def test_handedness_clear_pose_still_flips_outside_deadband():
     from ai_pi_cam.detect.hand_landmarker import _geometric_handedness
     # Unambiguous Left pose (cross = +0.08 from the existing fixtures).
     pts = [(0.0, 0.0)] * 21
-    pts[0] = (0.5, 0.7); pts[5] = (0.4, 0.3); pts[17] = (0.6, 0.3)
+    pts[0] = (0.5, 0.7)
+    pts[5] = (0.4, 0.3)
+    pts[17] = (0.6, 0.3)
     assert _geometric_handedness(pts, prev="Right") == "Left"
 
 

@@ -22,7 +22,8 @@ FACE_URL="https://storage.googleapis.com/mediapipe-models/face_detector/blaze_fa
 
 fetch_if_missing() {
     local url="$1"
-    local dest="${MODELS_DIR}/$(basename "$url")"
+    local dest
+    dest="${MODELS_DIR}/$(basename "$url")"
     if [ -f "${dest}" ]; then
         echo "Already present: $(basename "${dest}")"
     else

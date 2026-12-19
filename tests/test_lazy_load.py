@@ -5,7 +5,6 @@ import threading
 import time
 from unittest.mock import MagicMock
 
-import pytest
 
 from ai_pi_cam.web.state import AppState
 from ai_pi_cam.detect.segments import _SEGMENT_KEY

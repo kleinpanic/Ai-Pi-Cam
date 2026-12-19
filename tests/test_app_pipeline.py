@@ -167,8 +167,6 @@ def test_app_pipeline_runs_without_camera(monkeypatch):
             return [stub_detection]
 
     # Stub draw_detections to record invocations
-    real_draw = None
-
     def fake_draw(frame, detections, inference_ms):
         with lock:
             draw_calls.append((frame.shape, len(detections), inference_ms))
@@ -418,7 +416,7 @@ def test_annotated_buffer_receives_frames_from_display_loop(monkeypatch):
 
 def _make_app_stub(monkeypatch, settings=None, detect_classes=()):
     """Return an App stub with EventDetector + EventRecorder pre-attached as mocks."""
-    from unittest.mock import MagicMock, patch
+    from unittest.mock import MagicMock
     from ai_pi_cam.camera.source import CameraSource
     from ai_pi_cam.camera.frame_buffer import LatestFrame
     from ai_pi_cam.preview.sink import PreviewSink
@@ -474,8 +472,6 @@ def _make_app_stub(monkeypatch, settings=None, detect_classes=()):
 @pytest.mark.perf
 def test_event_detector_called_with_detections(monkeypatch):
     """EventDetector.update() must be called with the current detection list each frame."""
-    from unittest.mock import MagicMock
-    import ai_pi_cam.app as app_mod
     import ai_pi_cam.detect.detector as det_mod
 
     stub_det = Detection(box=(0, 0, 10, 10), label="person", score=0.9)
@@ -506,8 +502,6 @@ def test_event_detector_called_with_detections(monkeypatch):
 
 def test_event_recorder_on_event_called_on_fire(monkeypatch, tmp_path):
     """When EventDetector.update returns True (fired), EventRecorder.on_event must be called."""
-    from unittest.mock import MagicMock
-    import ai_pi_cam.app as app_mod
     import ai_pi_cam.detect.detector as det_mod
 
     stub_det = Detection(box=(0, 0, 10, 10), label="person", score=0.9)
@@ -558,7 +552,6 @@ def test_event_recorder_on_event_called_on_fire(monkeypatch, tmp_path):
 @pytest.mark.perf
 def test_recorder_update_called_each_iteration(monkeypatch):
     """EventRecorder.update() must be called every inference iteration (drives post-event tail)."""
-    import ai_pi_cam.app as app_mod
     import ai_pi_cam.detect.detector as det_mod
 
     app = _make_app_stub(monkeypatch)
@@ -607,7 +600,6 @@ def test_display_camera_view_default():
     from ai_pi_cam.web.state import AppState
     from ai_pi_cam.config.settings import Settings
 
-    fake_cv2 = _make_fake_cv2()
     state = AppState(Settings())
     # view_mode defaults to "camera"
     assert state.view_mode == "camera"
@@ -641,7 +633,6 @@ def test_display_model_view_upscale():
     # Simulate the display loop decision: should resize
     resize_called_with = None
     fake_cv2 = _make_fake_cv2()
-    orig_resize = fake_cv2.resize
 
     def tracking_resize(src, dsize, interpolation=None):
         nonlocal resize_called_with
@@ -653,7 +644,7 @@ def test_display_model_view_upscale():
     # Simulate the branch logic
     frame = np.zeros(_FRAME_SHAPE, dtype=np.uint8)
     if view_mode == "model" and model_rgb is not None and mode != "hand":
-        upscaled = fake_cv2.resize(model_rgb, (frame.shape[1], frame.shape[0]))
+        fake_cv2.resize(model_rgb, (frame.shape[1], frame.shape[0]))
         assert resize_called_with == (640, 480), f"resize must target 640x480, got {resize_called_with}"
     else:
         pytest.fail("Expected model-view branch to be taken")
@@ -720,7 +711,6 @@ def test_hand_mode_sets_model_rgb_and_filters(monkeypatch):
 
     # Record apply_filter invocations so we can assert the hand frame was filtered.
     filter_calls = []
-    real_apply = pp_mod.apply_filter
 
     def tracking_apply(frame, name, luts, clahe):
         filter_calls.append(name)

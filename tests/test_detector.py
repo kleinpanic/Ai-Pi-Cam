@@ -8,7 +8,6 @@ Set OFFLINE=1 to skip network-dependent tests.
 import os
 import sys
 import urllib.request
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -179,7 +178,6 @@ def test_dedup_same_label_suppresses_overlap():
     b = Detection(box=(0.12, 0.11, 0.52, 0.88), label="person", score=0.70)  # ~same person
     c = Detection(box=(0.60, 0.10, 0.90, 0.90), label="person", score=0.80)  # different person
     kept = _dedup_same_label([a, b, c])
-    labels_boxes = sorted((k.score for k in kept), reverse=True)
     assert len(kept) == 2, f"expected 2 (one merged), got {len(kept)}"
     assert b not in kept and a in kept and c in kept
 

@@ -1,7 +1,6 @@
 import sys
 from pathlib import Path
 
-import pytest
 
 from ai_pi_cam.config.settings import Settings
 

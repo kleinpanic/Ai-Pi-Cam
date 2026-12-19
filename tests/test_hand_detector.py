@@ -111,9 +111,8 @@ def test_decode_high_score_anchor():
 
 
 def test_decode_filters_low_scores():
-    from ai_pi_cam.detect.hand_detector import _generate_anchors, _ANCHOR_CFG, _sigmoid
+    from ai_pi_cam.detect.hand_detector import _sigmoid
 
-    anchors = _generate_anchors(_ANCHOR_CFG)
     raw_scores = np.full((2016,), -5.0, dtype=np.float32)  # sigmoid(-5) ≈ 0.0067
     scores = _sigmoid(raw_scores)
     mask = scores >= 0.5
@@ -155,8 +154,8 @@ def test_hand_detection_real_image(hand_image_rgb):
         print(f"  label={d.label!r} score={d.score:.4f} box={tuple(f'{v:.4f}' for v in d.box)}")
 
     assert len(detections) >= 1, (
-        f"Expected ≥1 hand on real hand image, got 0. "
-        f"Check anchor math and score threshold."
+        "Expected ≥1 hand on real hand image, got 0. "
+        "Check anchor math and score threshold."
     )
 
     for d in detections:

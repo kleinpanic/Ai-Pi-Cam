@@ -6,7 +6,7 @@ camera:
   resolution_main: [640, 480]
   resolution_lores: [320, 240]
 detect:
-  mode: hand   # coco | hand | both
+  mode: hand   # coco | hand | people | face | animal
   threshold: 0.5
   classes: []
   every_n: 5

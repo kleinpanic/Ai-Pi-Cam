@@ -398,9 +398,8 @@ def test_second_hand_detected_during_tracking():
     Expected: process() returns 2 hands (1 tracked + 1 newly found).
     Previously returned 1 (the early-return in process() skipped detection).
     """
-    from types import SimpleNamespace
     from ai_pi_cam.detect import hand_pipeline as hp
-    from ai_pi_cam.detect.labels import Detection, Hand
+    from ai_pi_cam.detect.labels import Detection
     from ai_pi_cam.detect.hand_pipeline import _landmarks_to_roi
 
     frame = np.zeros((480, 640, 3), dtype=np.uint8)

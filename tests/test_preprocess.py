@@ -4,7 +4,7 @@ import pytest
 from ai_pi_cam.preprocess import compute_luma_stat, select_filter, build_gamma_lut, apply_filter
 
 try:
-    import cv2 as _cv2
+    import cv2 as _cv2  # noqa: F401  (availability probe)
     _HAS_CV2 = True
 except ImportError:
     _HAS_CV2 = False
