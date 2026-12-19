@@ -1,5 +1,4 @@
 import sys
-import types
 import numpy as np
 import pytest
 
@@ -372,3 +371,16 @@ def test_set_mode_clears_model_frame():
     assert state.render_inputs()[3] is not None, "precondition: model_frame set"
     state.set_mode("hand")
     assert state.render_inputs()[3] is None, "model_frame must be cleared on mode switch"
+
+
+@pytest.mark.parametrize("path", ["/api/mode", "/api/threshold", "/api/preprocess", "/api/theme"])
+def test_api_non_object_json_is_400_not_500(path):
+    """A JSON body that is not an object (e.g. a list) must be rejected cleanly."""
+    from src.ai_pi_cam.web.server import create_app
+    state = AppState(Settings())
+    fb = _make_frame_buffer(_rgb_frame())
+    app = create_app(Settings(), fb, state)
+    with app.test_client() as client:
+        r = client.post(path, json=["coco"])
+        assert r.status_code == 400
+        assert r.get_json()["ok"] is False

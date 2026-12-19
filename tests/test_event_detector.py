@@ -2,7 +2,6 @@
 FSM tests for EventDetector — all use an injected fake clock; zero real sleeps.
 RED phase: import will fail (detector.py not yet written).
 """
-import pytest
 
 from ai_pi_cam.events.detector import EventDetector
 from ai_pi_cam.detect.labels import Detection

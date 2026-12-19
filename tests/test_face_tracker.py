@@ -5,7 +5,6 @@ no LiteRT required. Time is injected via _now= so TTL can be controlled without 
 """
 import sys
 import time
-import unittest.mock
 
 import numpy as np
 import pytest
@@ -203,7 +202,6 @@ def test_tracker_overhead_ms():
 
 def test_import_isolation():
     # cv2 and picamera2 must NOT be imported as a side-effect of importing face_tracker
-    import importlib
     # Remove face_tracker from sys.modules to force a fresh import check
     for key in list(sys.modules.keys()):
         if "face_tracker" in key:

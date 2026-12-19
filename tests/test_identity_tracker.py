@@ -3,7 +3,6 @@ Tests for IdentityTracker — segment-parameterized per-session identity assignm
 All tests use synthetic Detection objects and numpy frames; no cv2, no picamera2,
 no LiteRT required. Time is injected via _now= so TTL can be controlled without sleeping.
 """
-import sys
 import time
 
 import numpy as np
@@ -291,7 +290,6 @@ def test_cosine_winner_takes_priority_over_iou_fallback():
     # Use distinct colored patches so cosine similarity is deterministic.
     RED = (200, 30, 30)
     BLUE = (30, 30, 200)
-    h, w = 240, 320
 
     box_cosine = (0.1, 0.1, 0.3, 0.5)   # entry we want the cosine match for
     box_iou_only = (0.1, 0.1, 0.4, 0.6)  # same region overlap (high IoU) but different color

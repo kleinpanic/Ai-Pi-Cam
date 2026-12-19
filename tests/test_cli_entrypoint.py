@@ -3,7 +3,6 @@
 No camera, no picamera2, no app launch.
 """
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest

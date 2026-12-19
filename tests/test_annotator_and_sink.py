@@ -9,12 +9,10 @@ They cover:
     are verified via monkey-patching the cv2 calls so the test does not need the real lib
 """
 
-import os
 import sys
 import types
 
 import numpy as np
-import pytest
 
 sys.path.insert(0, "src")
 

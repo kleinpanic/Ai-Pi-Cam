@@ -46,6 +46,12 @@ def _generate(frame_buffer: LatestFrame):
         yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg_bytes + b"\r\n"
 
 
+def _json_body():
+    """Request JSON as a dict; anything else (missing, malformed, a list) is {}."""
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
 def create_app(settings: Settings, frame_buffer: LatestFrame, state=None) -> Flask:
     app = Flask(__name__)
 
@@ -68,7 +74,7 @@ def create_app(settings: Settings, frame_buffer: LatestFrame, state=None) -> Fla
     def api_mode():
         if state is None:
             return jsonify({"ok": False}), 503
-        data = request.get_json(silent=True) or {}
+        data = _json_body()
         ok = state.set_mode(data.get("mode"))
         status = 200 if ok else 400
         return jsonify({"ok": ok, "mode": data.get("mode")}), status
@@ -77,7 +83,7 @@ def create_app(settings: Settings, frame_buffer: LatestFrame, state=None) -> Fla
     def api_threshold():
         if state is None:
             return jsonify({"ok": False}), 503
-        data = request.get_json(silent=True) or {}
+        data = _json_body()
         ok = state.set_threshold(data.get("target"), data.get("value"))
         status = 200 if ok else 400
         return jsonify({"ok": ok}), status
@@ -86,7 +92,7 @@ def create_app(settings: Settings, frame_buffer: LatestFrame, state=None) -> Fla
     def api_preprocess():
         if state is None:
             return jsonify({"ok": False}), 503
-        data = request.get_json(silent=True) or {}
+        data = _json_body()
         mode = data.get("mode")
         ok = state.set_preprocess_mode(mode)
         if ok:
@@ -97,7 +103,7 @@ def create_app(settings: Settings, frame_buffer: LatestFrame, state=None) -> Fla
     def api_theme():
         if state is None:
             return jsonify({"ok": False}), 503
-        data = request.get_json(silent=True) or {}
+        data = _json_body()
         theme = data.get("theme")
         ok = state.set_hud_theme(theme)
         if ok:

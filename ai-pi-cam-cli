@@ -19,7 +19,6 @@ export PYTHONPATH="${PROJECT_ROOT}/src"
 SUBCOMMAND="run"
 CONFIG="${AIPICAM_CONFIG:-config/config.yaml}"
 HEADLESS_FLAG=""
-WEB_ONLY_FLAG=""
 
 usage() {
     cat <<EOF
@@ -61,7 +60,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         --headless|--web-only)
             HEADLESS_FLAG="--headless"
-            WEB_ONLY_FLAG="$1"
             shift
             ;;
         --help|-h)
@@ -93,7 +91,8 @@ case "${SUBCOMMAND}" in
             export DISPLAY="${DISPLAY:-:0}"
             # Prefer xauth token written by the session manager; fall back to env
             if [[ -f /tmp/aipicam_xauth ]]; then
-                export XAUTHORITY="$(cat /tmp/aipicam_xauth)"
+                XAUTHORITY="$(cat /tmp/aipicam_xauth)"
+                export XAUTHORITY
             elif [[ -n "${XAUTHORITY:-}" ]]; then
                 export XAUTHORITY="${XAUTHORITY}"
             fi

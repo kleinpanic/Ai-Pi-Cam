@@ -93,14 +93,15 @@ fi
 
 echo "=== Post-install validation ==="
 # Verify ai-edge-litert is present in the venv.
-if ! pip freeze | grep -qi 'ai.edge.litert'; then
+PIP_FREEZE="$(pip freeze)"
+if ! grep -qi 'ai.edge.litert' <<<"${PIP_FREEZE}"; then
     echo "ERROR: ai-edge-litert not found in venv" >&2
     exit 1
 fi
 echo "ai-edge-litert: present"
 
 # Reject tflite-runtime — it has no cp313 wheel and must never appear here.
-if pip freeze | grep -qi 'tflite.runtime'; then
+if grep -qi 'tflite.runtime' <<<"${PIP_FREEZE}"; then
     echo "ERROR: tflite-runtime must not be installed (frozen at 2.14.0, no cp313 wheel)" >&2
     exit 1
 fi

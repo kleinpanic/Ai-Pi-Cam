@@ -10,6 +10,14 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # type-only; keeps the module importable without LiteRT
+    from .detector import Detector
+    from .face_detector import FaceDetector
+    from .hand_pipeline import HandPipeline
+    from .hand_tracker import HandTracker
+    from .identity_tracker import IdentityTracker
 
 
 @dataclass
@@ -88,7 +96,7 @@ def _build_segment(mode, settings):
     All heavy imports are deferred here so segments.py is importable without LiteRT.
     """
     # Deferred imports — not at module top so the file stays host-importable
-    from .detector import COCO_ANIMAL_CLASSES, Detector  # noqa: PLC0415
+    from .detector import Detector  # noqa: PLC0415
     from .identity_tracker import IdentityTracker  # noqa: PLC0415
     from .hand_pipeline import HandPipeline  # noqa: PLC0415
     from .hand_tracker import HandTracker  # noqa: PLC0415

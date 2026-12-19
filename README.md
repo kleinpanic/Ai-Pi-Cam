@@ -1,5 +1,7 @@
 # Ai-Pi-Cam
 
+[![CI](https://github.com/kleinpanic/Ai-Pi-Cam/actions/workflows/ci.yml/badge.svg)](https://github.com/kleinpanic/Ai-Pi-Cam/actions/workflows/ci.yml)
+
 Ai-Pi-Cam turns a Raspberry Pi 4 and a Raspberry Pi Camera Rev 1.3 (OV5647) into an appliance-style AI camera. It runs TFLite object detection on the live camera feed, serves an annotated MJPEG stream to a browser on your LAN at `http://<pi-ip>:8080/`, shows a live HUD on any attached native display, and writes event snapshots and clips locally when detections fire. Everything runs on the Pi CPU — no AI HAT, no cloud account, no paid services, no internet connection required. [implemented-here]
 
 ---
@@ -37,7 +39,7 @@ No Coral/AI HAT required for v1.
 
 **Visible preprocessing experiments** — a set of input transforms you can toggle live and *see* in MODEL VIEW, to compare what helps detection in your environment. Modes: `none`, `auto`, `grayscale`, `clahe_l` (contrast-limited adaptive histogram equalization), `otsu_thresh` (binary threshold), `canny_edge`. The transform is applied to the frame the detector actually sees; toggling it visibly changes the model view. Honest note: heavy transforms usually *lower* accuracy on these RGB-trained models — they ship as an experimentation surface, not a default (default stays clean color).
 
-**Switchable HUD themes** — three palettes: `phosphor` (green-on-black), `amber` (amber-on-black), `mono` (white-on-black). Switchable via config or live from the native HUD.
+**Switchable HUD themes** — three palettes: `phosphor` (green-on-black), `amber` (amber-on-black), `mono` (white-on-black). Switchable via config (`hud_theme`) or live from the web control panel.
 
 **Camera view / model view toggle** — the HUD and web stream default to a clean color camera view. A view-toggle button reveals the preprocessed 320×240 model-input frame upscaled with a "MODEL VIEW" badge, so you can see exactly what the detector sees.
 
@@ -60,7 +62,7 @@ Flash Raspberry Pi OS Bookworm or Trixie, 64-bit (aarch64), to your SD card usin
 **Step 2 — Clone this repo**
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/kleinpanic/Ai-Pi-Cam.git
 cd Ai-Pi-Cam
 ```
 
@@ -141,7 +143,7 @@ Open `http://<pi-ip>:8080/` in any browser. The annotated MJPEG stream loads aut
 If a monitor or touchscreen is attached to the Pi, the app opens a full-screen HUD window. Controls are laid out in two rows along the bottom:
 
 - **Row 1 (mode buttons):** OBJECTS · HANDS · PEOPLE · FACE · ANIMALS
-- **Row 2 (preprocessing + view toggle):** AUTO · NONE · BRIGHT · DARK · [CAM/MODEL]
+- **Row 2 (preprocessing + view toggle):** AUTO · NONE · GRAY · CLAHE · THRESH · EDGE · [CAM/MDL]
 
 Tap to switch. The active button is highlighted per the current HUD theme.
 
@@ -163,6 +165,8 @@ sudo ufw allow from 192.168.1.0/24 to any port 8080
 sudo ufw deny 8080
 sudo ufw enable
 ```
+
+The server only exposes the stream and the control API; it does not serve recorded snapshots or clips.
 
 Replace `192.168.1.0/24` with your LAN subnet (run `ip route` on the Pi to confirm). See
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full firewall guidance and the SSH-tunnel
@@ -186,16 +190,18 @@ Key tunables:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `detect.mode` | `coco` | Detection mode: `coco` / `hand` / `people` / `face` / `animal` |
-| `model.path` | `models/efficientdet_lite0.tflite` | Path to the `.tflite` COCO model file |
+| `model.path` | `models/ssd_mobilenet_v2_coco_quant_postprocess.tflite` | Path to the `.tflite` COCO model file (`models/efficientdet_lite0_320_ptq.tflite` also works) |
 | `detect.threshold` | `0.5` | Confidence cutoff for COCO/people/animal detection |
 | `detect.classes` | `[]` (all) | Allowlist of COCO class names; empty = all 80 classes |
 | `detect.every_n` | `3` | Run inference on every Nth frame (~10 fps at 30 fps camera) |
-| `preprocess.mode` | `auto` | Preprocessing: `none` / `auto` / `gamma_brighten` / `gamma_darken` / `clahe_l` / `grayscale` |
+| `preprocess.mode` | `auto` | Preprocessing: `none` / `auto` (gamma brighten/darken by scene brightness) / `gamma_brighten` / `gamma_darken` / `clahe_l` / `grayscale` / `gamma_strong_bright` / `gamma_strong_dark` / `sat_boost` / `hist_eq` / `otsu_thresh` / `canny_edge` |
 | `hud_theme` | `phosphor` | HUD palette: `phosphor` / `amber` / `mono` |
 | `runtime.headless` | `false` | Set `true` to suppress the local preview window (SSH/service mode) |
 | `web.port` | `8080` | LAN port for the MJPEG stream |
 
-See `config/examples/config.example.yaml` for the full list including event debounce, identity TTLs, and feature flags.
+See `config/examples/config.example.yaml` for the full list including event debounce, identity TTLs, and feature flags. Environment variables `MODEL_PATH`, `LABELS_PATH`, `OUTPUT_DIR`, `WEB_HOST` and `WEB_PORT` (see `.env.example`) override the YAML.
+
+The `features.*` flags (email notifications, cloud upload, GPIO trigger) are placeholders: the integrations are not implemented yet and raise `NotImplementedError` when an event fires, so leave them `false`.
 
 ---
 
@@ -240,6 +246,26 @@ This substitutes the project root path into the unit file, copies it to `/etc/sy
 
 ---
 
+## Development and tests (no Pi needed)
+
+The test suite mocks the camera and runs on an ordinary Linux host (CI uses Ubuntu with Python 3.13). On a desktop, pip stands in for the apt packages the Pi provides:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt -r requirements-dev.txt numpy opencv-python-headless pillow pyyaml
+OFFLINE=1 .venv/bin/python -m pytest -m "not perf"
+```
+
+`OFFLINE=1` skips the tests that download sample images and need the models from `scripts/fetch_models.sh`; drop it after fetching the models to run them too. `-m "not perf"` skips the tight timing-budget tests. CI runs exactly this plus `ruff check .` and `shellcheck` on every push and pull request.
+
+---
+
 ## Troubleshooting
 
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). [implemented-here]
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE).

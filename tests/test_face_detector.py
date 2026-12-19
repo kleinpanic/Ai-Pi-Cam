@@ -198,8 +198,8 @@ def test_face_detection_real_image(face_image_rgb):
         print(f"  label={d.label!r} score={d.score:.4f} box={tuple(f'{v:.4f}' for v in d.box)}")
 
     assert len(detections) >= 1, (
-        f"Expected ≥1 face on real face image, got 0. "
-        f"Check anchor math and score threshold."
+        "Expected ≥1 face on real face image, got 0. "
+        "Check anchor math and score threshold."
     )
 
     for d in detections:

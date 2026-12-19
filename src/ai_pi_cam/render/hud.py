@@ -301,7 +301,6 @@ def draw_hud(frame, mode, fps, detections, hands, palette=None, preprocess_mode=
     # panel_toggle glyph coordinates (top-right corner of the panel header)
     btn_size = 22
     toggle_x = px0 + pw - btn_size - 4
-    toggle_y = py0 + 4
     toggle_glyph = "[+]" if panel_collapsed else "[-]"
 
     if panel_collapsed:

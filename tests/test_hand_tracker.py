@@ -4,7 +4,6 @@ Unit tests for HandTracker — per-handedness stable ordinal identity tracker.
 Synthetic Hand objects, synthetic rgb_frame (numpy zeros). Mock clock via
 _now parameter. No cv2, no picamera2, no model import.
 """
-import time
 
 import numpy as np
 import pytest

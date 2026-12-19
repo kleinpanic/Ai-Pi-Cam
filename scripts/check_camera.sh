@@ -18,7 +18,7 @@ if ! RPICAM_OUT=$(rpicam-hello --list-cameras 2>&1); then
     exit 1
 fi
 echo "${RPICAM_OUT}"
-if ! echo "${RPICAM_OUT}" | grep -qi 'ov5647'; then
+if ! grep -qi 'ov5647' <<<"${RPICAM_OUT}"; then
     echo "ERROR: OV5647 sensor not found in rpicam-hello output." >&2
     echo "  Expected: a line containing 'ov5647'" >&2
     echo "  Got: see above output" >&2

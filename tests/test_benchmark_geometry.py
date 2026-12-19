@@ -10,7 +10,6 @@ Pure-numpy, no cv2, no model, no network.
 import sys
 import os
 
-import pytest
 
 
 def _hand_geometry_ok(landmarks):

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check .
+      - name: shellcheck + bash -n
+        run: |
+          shellcheck scripts/*.sh ai-pi-cam-cli
+          for f in scripts/*.sh ai-pi-cam-cli; do bash -n "$f"; done
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      # On the Pi, numpy / OpenCV / Pillow / PyYAML / picamera2 come from apt.
+      # Here we install pip stand-ins for everything except picamera2, which the
+      # tests mock. No camera and no .tflite models are present in CI.
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+          pip install numpy opencv-python-headless pillow pyyaml
+      # OFFLINE=1 skips the tests that download sample images (and need the
+      # models from scripts/fetch_models.sh). "not perf" excludes the tight
+      # timing-budget tests, the same gate scripts/verify_host.sh uses.
+      - name: pytest
+        env:
+          OFFLINE: "1"
+        run: python -m pytest -q -m "not perf" -rs

@@ -10,9 +10,6 @@
 # See third_party/README.md  — external-clone and vendoring policy.
 # See scripts/run_tflite_detection.sh — this project's own live detection appliance.
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-
 cat <<'EOF'
 Ai-Pi-Cam — YoloCam Adapter
 =============================

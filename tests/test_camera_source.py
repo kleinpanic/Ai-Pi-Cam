@@ -1,5 +1,4 @@
 import sys
-import types
 import threading
 import time
 
@@ -24,7 +23,7 @@ def _cleanup(cs):
 
 
 def test_import_no_picamera2():
-    import ai_pi_cam.camera.source
+    import ai_pi_cam.camera.source  # noqa: F401  (import side effects are the subject of this test)
     assert "picamera2" not in sys.modules
 
 
