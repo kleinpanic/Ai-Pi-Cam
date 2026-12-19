@@ -3,6 +3,6 @@
 # are NOT listed here — they are inherited via --system-site-packages.
 # Do NOT add picamera2 here.
 
-ai-edge-litert>=2.1.5
+ai-edge-litert>=2.4.1
 flask>=3.0
 python-dotenv>=1.0
